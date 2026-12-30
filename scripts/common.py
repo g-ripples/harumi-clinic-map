@@ -165,7 +165,7 @@ class SpecialDays:
     src: str
     start: tuple | dt.date
     end: tuple | dt.date
-    hours: DayHours
+    hours: DayHours | None  # None = 予定が分からない（"unknown"）
 
     def matches(self, d: dt.date) -> bool:
         if isinstance(self.start, dt.date):
@@ -214,7 +214,8 @@ def parse_special(items) -> list[SpecialDays]:
             raise DataError(f"special_days の日付 {src!r} を解釈できない") from None
         if isinstance(start, dt.date) and start > end:
             raise DataError(f"special_days の期間が逆順: {src!r}")
-        out.append(SpecialDays(src, start, end, DayHours(_parse_times(it["hours"].strip(), src))))
+        h = it["hours"].strip()
+        out.append(SpecialDays(src, start, end, None if h == "unknown" else DayHours(_parse_times(h, src))))
     return out
 
 
