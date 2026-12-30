@@ -1,8 +1,13 @@
 name: 今日開いている医院
 
 on:
+  # GitHub の定時実行は混雑で数時間遅れる（実績で中央値 約4時間、最大 約13時間）。
+  # 朝までに確実に更新されるよう、日付が変わった直後から3回、混雑する毎時0分を避けて実行する。
+  # どの回も「その時点の日本時間の今日」を生成するので、重複しても結果は同じ。
   schedule:
-    - cron: "0 21 * * *"   # 毎日 06:00 JST（GitHub の混雑で数十分遅れることがある）
+    - cron: "7 15 * * *"    # 00:07 JST
+    - cron: "37 17 * * *"   # 02:37 JST
+    - cron: "47 19 * * *"   # 04:47 JST
   workflow_dispatch:
     inputs:
       date:
@@ -25,7 +30,7 @@ jobs:
     timeout-minutes: 10
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.deploy.outputs.page_url || steps.deploy_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
 
@@ -77,5 +82,47 @@ jobs:
         with:
           path: site
 
+      # GitHub 側の一時的な不具合でデプロイが失敗することがある（2026-11-24・25 に発生）ので1回だけ再試行
       - id: deploy
         uses: actions/deploy-pages@v4
+        continue-on-error: true
+
+      - name: デプロイ失敗時は30秒待って再試行の準備
+        if: steps.deploy.outcome == 'failure'
+        run: sleep 30
+
+      - id: deploy_retry
+        if: steps.deploy.outcome == 'failure'
+        uses: actions/deploy-pages@v4
+
+  # 公開リポジトリは60日間コミットがないと定時実行が自動で止まる（2026-12-01 に停止した）。
+  # 毎月1日に README を作り直してコミットし、リポジトリの活動を保つ（「要確認」の件数と生成日も最新になる）。
+  keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: 毎月1日（日本時間）以外は何もしない
+        id: check
+        run: echo "run=$([ "$(TZ=Asia/Tokyo date +%d)" = "01" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+
+      - if: steps.check.outputs.run == 'yes'
+        uses: actions/checkout@v4
+
+      - if: steps.check.outputs.run == 'yes'
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: README を再生成してコミット
+        if: steps.check.outputs.run == 'yes'
+        run: |
+          pip install -r requirements.txt
+          python scripts/build.py --offline
+          git add README.md
+          if git diff --cached --quiet; then echo "README に変更なし"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "README を月次で再生成（定時実行の自動停止を防ぐ）"
+          git push

@@ -3,7 +3,7 @@
 
 ![要確認 0件](https://img.shields.io/badge/%E8%A6%81%E7%A2%BA%E8%AA%8D-0%E4%BB%B6-brightgreen) ![祝日可 13件](https://img.shields.io/badge/%E7%A5%9D%E6%97%A5%E5%8F%AF-13%E4%BB%B6-blue)
 
-生成日 2026-10-01 ・ 距離の基準点は **マルエツ晴海三丁目店**（晴海3-13-2）。自宅からの距離ではありません。
+生成日 2026-12-30 ・ 距離の基準点は **マルエツ晴海三丁目店**（晴海3-13-2）。自宅からの距離ではありません。
 
 📱 **今日開いている医院（毎朝更新）: https://g-ripples.github.io/harumi-clinic-map/**
 

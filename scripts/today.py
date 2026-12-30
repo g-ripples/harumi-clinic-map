@@ -95,7 +95,8 @@ def main() -> int:
                  "open": [t for t in open_ if t[0].group == name],
                  "unknown": [c for c in unknown if c.group == name]} for name in SECTIONS]
 
-    ctx = dict(day=day, open=open_, unknown=unknown, renkyu_closed=renkyu_closed,
+    generated = dt.datetime.now(ZoneInfo("Asia/Tokyo")).strftime("%Y-%m-%d %H:%M")
+    ctx = dict(day=day, open=open_, unknown=unknown, renkyu_closed=renkyu_closed, generated=generated,
                special_closed=special_closed, sections=sections,
                origin=data["origin"], total=len(data["clinics"]))
     DIST.mkdir(exist_ok=True)
